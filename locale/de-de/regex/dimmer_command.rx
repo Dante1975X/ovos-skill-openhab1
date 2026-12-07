@@ -1,4 +1,2 @@
-(setze|stelle) (?P<Item>.*?)(?: auf )?(?P<BrightPercentage>\d*)?(?: Prozent)?$
-(dimme|erhelle) (?P<Item>.*?)\s*(?: um )?(?P<BrightPercentage>\d*)?(?: Prozent)?$
-(setze|stelle) (?P<Item>.*?)(?: auf )?(?P<BrightPercentage>\d*)?(?: %)?$
-(dimme|erhelle) (?P<Item>.*?)\s*(?: um )?(?P<BrightPercentage>\d*)?(?: %)?$
+(?:setze|stelle) (?P<Item>.+?) auf (?P<BrightPercentage>\d+)(?: ?(?:prozent|%))?$
+(?:dimme|erhelle) (?P<Item>.+?)(?: um (?P<BrightPercentage>\d+))?(?: ?(?:prozent|%))?$
