@@ -1,4 +1,4 @@
-# -*- coding: iso-8859-15 -*-
+# -*- coding: utf-8 -*-
 # pylint: disable=missing-function-docstring,missing-module-docstring,missing-class-docstring
 #
 # Copyright (c) 2010-2019 Contributors to the openHAB project
@@ -37,6 +37,7 @@ import requests
 
 __author__ = 'mortommy'
 
+
 class openHABSkill(OVOSSkill):
 
     def __init__(self, *args, bus=None, skill_id='', **kwargs):
@@ -49,12 +50,42 @@ class openHABSkill(OVOSSkill):
         self.switchableItemsDic = dict()
         self.currentTempItemsDic = dict()
         self.currentHumItemsDic = dict()
-        #self.currentThermostatItemsDic = dict()
+        self.currentThermostatItemsDic = dict()
         self.targetTemperatureItemsDic = dict()
-        #self.homekitHeatingCoolingModeDic = dict()
+        self.homekitHeatingCoolingModeDic = dict()
         self.getTaggedItems()
 
+    def _register_base_vocabularies(self):
+        # Basis-Samples vor der Intent-Registrierung setzen, damit OVOS-INTENT-1
+        # die Intents nicht wegen leerer Vokabulare verwirft.
+        for cmd in ("an", "aus", "ein"):
+            self.register_vocabulary(cmd, "Command")
+
+        self.register_vocabulary("licht", "Item")
+        self.register_vocabulary("prozent", "BrightPercentage")
+        self.register_vocabulary("grad", "TempValue")
+
+    def _register_item_vocabularies(self):
+        all_labels = set()
+        for d in (
+            self.lightingItemsDic,
+            self.switchableItemsDic,
+            self.currentTempItemsDic,
+            self.currentHumItemsDic,
+            self.currentThermostatItemsDic,
+            self.targetTemperatureItemsDic,
+            self.homekitHeatingCoolingModeDic,
+        ):
+            for label in d.values():
+                if label:
+                    all_labels.add(str(label).strip().lower())
+
+        for label in all_labels:
+            self.register_vocabulary(label, "Item")
+
     def initialize(self):
+        self._register_base_vocabularies()
+        self._register_item_vocabularies()
 
         refresh_tagged_items_intent = IntentBuilder("RefreshTaggedItemsIntent").require("RefreshTaggedItemsKeyword").build()
         self.register_intent(refresh_tagged_items_intent, self.handle_refresh_tagged_items_intent)
@@ -65,11 +96,11 @@ class openHABSkill(OVOSSkill):
         dimmer_status_intent = IntentBuilder("Dimmer_StatusIntent").require("DimmerStatusKeyword").require("Item").optionally("BrightPercentage").build()
         self.register_intent(dimmer_status_intent, self.handle_dimmer_status_intent)
 
-        #what_status_intent = IntentBuilder("What_StatusIntent").require("WhatStatusKeyword").require("Item").require("RequestType").build()
-        #self.register_intent(what_status_intent, self.handle_what_status_intent)
+        # what_status_intent = IntentBuilder("What_StatusIntent").require("WhatStatusKeyword").require("Item").require("RequestType").build()
+        # self.register_intent(what_status_intent, self.handle_what_status_intent)
         self.register_entity_file('item.entity')
         self.register_entity_file('requesttype.entity')
-        #self.register_intent_file('what.status.intent',self.handle_what_status_intent)
+        # self.register_intent_file('what.status.intent',self.handle_what_status_intent)
 
         setTemp_status_intent = IntentBuilder("SetTemp_StatusIntent").require("ThermostatStatusKeyword").require("Item").require("TempValue").build()
         self.register_intent(setTemp_status_intent, self.handle_setTemp_status_intent)
@@ -94,8 +125,8 @@ class openHABSkill(OVOSSkill):
             return f"http://{self.host}:{self.port}/rest"
 
     def getTaggedItems(self):
-        #find all the items tagged Lighting and Switchable from openHAB
-        #the labeled items are stored in dictionaries
+        # find all the items tagged Lighting and Switchable from openHAB
+        # the labeled items are stored in dictionaries
 
         self.lightingItemsDic = {}
         self.switchableItemsDic = {}
@@ -107,15 +138,15 @@ class openHABSkill(OVOSSkill):
 
         if self.url is None:
             self.log.error("Configuration needed!")
-          #  self.speak_dialog('ConfigurationNeeded')
+            # self.speak_dialog('ConfigurationNeeded')
         else:
-            requestUrl = self.url+"/items?recursive=false"
+            requestUrl = self.url + "/items?recursive=false"
 
-            try: 
+            try:
                 req = requests.get(requestUrl, headers=self.polling_headers, timeout=5)
                 if req.status_code == 200:
                     json_response = req.json()
-                    for x in range(0,len(json_response)):
+                    for x in range(0, len(json_response)):
                         if ("Lighting" in json_response[x]['tags']):
                             self.lightingItemsDic.update({json_response[x]['name']: json_response[x]['label']})
                         elif ("Switch" in json_response[x]['tags'] or "Switchable" in json_response[x]['tags']):
@@ -144,10 +175,11 @@ class openHABSkill(OVOSSkill):
                 self.log.error(f"Some issues with the command execution!\n{err}")
                 self.speak_dialog('GetItemsListError')
 
+        self._register_item_vocabularies()
+
     def findItemName(self, itemDictionary, messageItem):
 
         bestScore = 0
-        score = 0
         bestItem = None
 
         try:
@@ -157,10 +189,9 @@ class openHABSkill(OVOSSkill):
                     bestScore = score
                     bestItem = itemName
         except KeyError:
-                    pass
+            pass
 
         return bestItem
-
 
     def getItemsFromDict(self, typeStr, itemsDict):
         if len(itemsDict) == 0:
@@ -179,17 +210,25 @@ class openHABSkill(OVOSSkill):
         self.speak_dialog('FoundItems', {'items': msg.strip()})
 
     def handle_refresh_tagged_items_intent(self, message):
-        #to refresh the openHAB items labeled list we use an intent, we can ask the assistant to make the refresh
+        # to refresh the openHAB items labeled list we use an intent, we can ask the assistant to make the refresh
 
         self.getTaggedItems()
-        dictLenght = str(len(self.lightingItemsDic) + len(self.switchableItemsDic) + len(self.currentTempItemsDic) + len(self.currentHumItemsDic) + len(self.currentThermostatItemsDic) + len(self.targetTemperatureItemsDic) + len(self.homekitHeatingCoolingModeDic))
+        dictLenght = str(
+            len(self.lightingItemsDic)
+            + len(self.switchableItemsDic)
+            + len(self.currentTempItemsDic)
+            + len(self.currentHumItemsDic)
+            + len(self.currentThermostatItemsDic)
+            + len(self.targetTemperatureItemsDic)
+            + len(self.homekitHeatingCoolingModeDic)
+        )
         self.speak_dialog('RefreshTaggedItems', {'number_item': dictLenght})
 
     def handle_onoff_status_intent(self, message):
         command = message.data.get('Command')
         messageItem = message.data.get('Item')
 
-        #We have to find the item to update from our dictionaries
+        # We have to find the item to update from our dictionaries
         self.lightingSwitchableItemsDic = dict()
         self.lightingSwitchableItemsDic.update(self.lightingItemsDic)
         self.lightingSwitchableItemsDic.update(self.switchableItemsDic)
@@ -228,28 +267,26 @@ class openHABSkill(OVOSSkill):
         ohItem = self.findItemName(self.lightingItemsDic, messageItem)
 
         if ohItem is not None:
-            #if ((command == "set") or (command == "imposta") or (command == "setze") or (command == "pone")):
             if ((command == "stelle") or (command == "Stelle") or (command == "setze") or (command == "Setze")):
                 if ((brightValue is None) or (int(brightValue) < 0) or (int(brightValue) > 2400)):
                     self.speak_dialog('ErrorDialog')
                 else:
                     statusCode = self.sendCommandToItem(ohItem, brightValue)
             else:
-                #find current item statusCode
+                # find current item statusCode
                 state = self.getCurrentItemStatus(ohItem)
                 if (state is not None):
-                    #dim or brighten the value
+                    # dim or brighten the value
                     curBrightList = state.split(',')
-                    curBright = int(curBrightList[len(curBrightList)-1])
+                    curBright = int(curBrightList[len(curBrightList) - 1])
 
-                    if(brightValue is None):
+                    if (brightValue is None):
                         brightValue = "10"
 
-                    #if ((command == "dim") or (command == "abbassa") or (command == "dimme") or (command == "oscurece")):
                     if self.voc_match(command, 'Dim'):
-                        newBrightValue = curBright-(int(brightValue))
+                        newBrightValue = curBright - (int(brightValue))
                     else:
-                        newBrightValue = curBright+(int(brightValue))
+                        newBrightValue = curBright + (int(brightValue))
 
                     if (newBrightValue < 0):
                         newBrightValue = 0
@@ -258,7 +295,7 @@ class openHABSkill(OVOSSkill):
                     else:
                         pass
 
-                    #send command to item
+                    # send command to item
                     statusCode = self.sendCommandToItem(ohItem, str(newBrightValue))
                 else:
                     pass
@@ -294,9 +331,9 @@ class openHABSkill(OVOSSkill):
                 state = self.getCurrentItemStatus(ohItem)
                 if ((state is not None) and (state.isdigit())):
                     if self.voc_match(command, 'Increase'):
-                        newTempValue = int(state)+(int(tempVal))
+                        newTempValue = int(state) + (int(tempVal))
                     else:
-                        newTempValue = int(state)-(int(tempVal))
+                        newTempValue = int(state) - (int(tempVal))
 
                     statusCode = self.sendCommandToItem(ohItem, str(newTempValue))
                 else:
@@ -316,7 +353,7 @@ class openHABSkill(OVOSSkill):
             self.speak_dialog('ItemNotFoundError')
 
     def sendStatusToItem(self, ohItem, command):
-        requestUrl = self.url+"/items/%s/state" % (ohItem)
+        requestUrl = self.url + "/items/%s/state" % (ohItem)
         req = requests.put(requestUrl, data=command, headers=self.command_headers, timeout=5)
         if req.status_code > 299:
             self.log.error("Unable to send status to item %s" % (ohItem))
@@ -325,7 +362,7 @@ class openHABSkill(OVOSSkill):
         return req.status_code
 
     def sendCommandToItem(self, ohItem, command):
-        requestUrl = self.url+"/items/%s" % (ohItem)
+        requestUrl = self.url + "/items/%s" % (ohItem)
         req = requests.post(requestUrl, data=command, headers=self.command_headers, timeout=5)
         if req.status_code > 299:
             self.log.error("Unable to send command to item %s" % (ohItem))
@@ -334,7 +371,7 @@ class openHABSkill(OVOSSkill):
         return req.status_code
 
     def getCurrentItemStatus(self, ohItem):
-        requestUrl = self.url+"/items/%s/state" % (ohItem)
+        requestUrl = self.url + "/items/%s/state" % (ohItem)
         state = None
 
         try:
