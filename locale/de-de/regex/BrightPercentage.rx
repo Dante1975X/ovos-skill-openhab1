@@ -1,2 +1,1 @@
-(?:setze|stelle) (?P<Item>.+?) auf (?P<BrightPercentage>\d+)(?: ?(?:prozent|%))?$
-(?:dimme|erhelle) (?P<Item>.+?)(?: um (?P<BrightPercentage>\d+))?(?: ?(?:prozent|%))?$
+(?:auf|um)\s+(?P<BrightPercentage>\d+)(?:\s*(?:prozent|%))?
