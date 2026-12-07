@@ -41,18 +41,18 @@ __author__ = 'mortommy'
 class openHABSkill(OVOSSkill):
 
     def __init__(self, *args, bus=None, skill_id='', **kwargs):
-        super().__init__(*args, bus=bus, skill_id=skill_id, **kwargs)
-
         self.command_headers = {"Content-type": "text/plain"}
         self.polling_headers = {"Accept": "application/json"}
 
-        self.lightingItemsDic = dict()
-        self.switchableItemsDic = dict()
-        self.currentTempItemsDic = dict()
-        self.currentHumItemsDic = dict()
-        self.currentThermostatItemsDic = dict()
-        self.targetTemperatureItemsDic = dict()
-        self.homekitHeatingCoolingModeDic = dict()
+        self.lightingItemsDic = {}
+        self.switchableItemsDic = {}
+        self.currentTempItemsDic = {}
+        self.currentHumItemsDic = {}
+        self.currentThermostatItemsDic = {}
+        self.targetTemperatureItemsDic = {}
+        self.homekitHeatingCoolingModeDic = {}
+
+        super().__init__(*args, bus=bus, skill_id=skill_id, **kwargs)
         self.getTaggedItems()
 
     def _register_base_vocabularies(self):
@@ -67,18 +67,21 @@ class openHABSkill(OVOSSkill):
 
     def _register_item_vocabularies(self):
         all_labels = set()
-        for d in (
-            self.lightingItemsDic,
-            self.switchableItemsDic,
-            self.currentTempItemsDic,
-            self.currentHumItemsDic,
-            self.currentThermostatItemsDic,
-            self.targetTemperatureItemsDic,
-            self.homekitHeatingCoolingModeDic,
-        ):
-            for label in d.values():
-                if label:
-                    all_labels.add(str(label).strip().lower())
+        attr_names = (
+            "lightingItemsDic",
+            "switchableItemsDic",
+            "currentTempItemsDic",
+            "currentHumItemsDic",
+            "currentThermostatItemsDic",
+            "targetTemperatureItemsDic",
+            "homekitHeatingCoolingModeDic",
+        )
+        for name in attr_names:
+            d = getattr(self, name, {})
+            if isinstance(d, dict):
+                for label in d.values():
+                    if label:
+                        all_labels.add(str(label).strip().lower())
 
         for label in all_labels:
             self.register_vocabulary(label, "Item")
