@@ -263,6 +263,12 @@ class openHABSkill(OVOSSkill):
         command = message.data.get('DimmerStatusKeyword')
         messageItem = message.data.get('Item')
         brightValue = message.data.get('BrightPercentage', None)
+        if brightValue is None:
+            import re
+            utt = str(message.data.get("utterance", ""))
+            m = re.search(r"(?:auf|um)\s+(\d+)", utt, flags=re.IGNORECASE)
+            if m:
+                brightValue = m.group(1)
 
         statusCode = 0
         newBrightValue = 0
