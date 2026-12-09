@@ -399,5 +399,8 @@ class openHABSkill(OVOSSkill):
 
         return state
 
+    def can_stop(self, message):
+        return False
+
     def stop(self):
         pass
